@@ -2,6 +2,7 @@ use axum::{Json, Router, routing::get};
 use error_stack::{Report, ResultExt};
 use serde_json::{Value, json};
 use thiserror::Error;
+use tracing::instrument;
 
 #[derive(Debug, Error)]
 enum AppError {
@@ -12,6 +13,7 @@ enum AppError {
     TcpListenError,
 }
 
+#[instrument(ret(Debug))]
 async fn success_handler() -> Result<Json<Value>, ()> {
     let message = json!({"result": "ok"});
 
@@ -20,6 +22,7 @@ async fn success_handler() -> Result<Json<Value>, ()> {
     Ok(response)
 }
 
+#[instrument(err(Debug))]
 async fn error_handler() -> Result<(), Json<Value>> {
     let message = json!({"result": "err"});
 
@@ -30,6 +33,8 @@ async fn error_handler() -> Result<(), Json<Value>> {
 
 #[tokio::main]
 async fn main() -> Result<(), Report<AppError>> {
+    tracing_subscriber::fmt().pretty().init();
+
     let app = Router::new()
         .route("/success", get(success_handler))
         .route("/error", get(error_handler));
